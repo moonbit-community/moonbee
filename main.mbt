@@ -1,8 +1,9 @@
 ///|
+#derive(Eq, Debug)
 pub(all) enum Channel {
   Stable
   Nightly
-} derive(Eq, Debug)
+}
 
 ///|
 struct Snapshot {
