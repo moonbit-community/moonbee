@@ -1,10 +1,9 @@
 import {
   "moonbitlang/core/env",
   "moonbitlang/core/string",
-  "moonbitlang/async",
-  "moonbitlang/async/fs" @afs,
-  "moonbitlang/async/process",
-  "moonbitlang/async/stdio",
+  "moonbitlang/core/async/fs" @afs,
+  "moonbitlang/core/async/process",
+  "moonbitlang/core/async/stdio",
   "moonbitlang/x/fs" @xfs,
   "moonbitlang/x/sys",
 }
