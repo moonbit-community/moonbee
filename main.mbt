@@ -15,12 +15,7 @@ struct Snapshot {
 }
 
 ///|
-fn main {
-  @async.run_async_main(main_async)
-}
-
-///|
-async fn main_async() -> Unit {
+async fn main {
   let args = @env.args()
   maybe_run_first_run_bootstrap(args)
 
@@ -861,14 +856,16 @@ async fn use_command(target_input : String?, emit_env~ : Bool) -> Unit {
     if emit_env {
       print_clear_moon_home_env_export()
       if already_global {
-        @stdio.stderr.write(
+        @stdio.stderr.text.write(
           "Already using default toolchain in current shell\n",
         )
       } else {
-        @stdio.stderr.write("Switched to default toolchain in current shell\n")
+        @stdio.stderr.text.write(
+          "Switched to default toolchain in current shell\n",
+        )
       }
-      @stdio.stderr.write(clear_moon_home_line + "\n")
-      @stdio.stderr.write(clear_which_line + "\n")
+      @stdio.stderr.text.write(clear_moon_home_line + "\n")
+      @stdio.stderr.text.write(clear_which_line + "\n")
       return
     }
 
@@ -911,10 +908,10 @@ async fn use_command(target_input : String?, emit_env~ : Bool) -> Unit {
     Some(reason) => {
       let hint = reinstall_hint_for_toolchain(toolchain_id)
       if emit_env {
-        @stdio.stderr.write(
+        @stdio.stderr.text.write(
           "error: snapshot '\{toolchain_id}' is invalid: \{reason}\n",
         )
-        @stdio.stderr.write("hint: reinstall it with: \{hint}\n")
+        @stdio.stderr.text.write("hint: reinstall it with: \{hint}\n")
       } else {
         println("error: snapshot '\{toolchain_id}' is invalid: \{reason}")
         println("hint: reinstall it with: \{hint}")
@@ -936,12 +933,14 @@ async fn use_command(target_input : String?, emit_env~ : Bool) -> Unit {
   if emit_env {
     print_env_export(snapshot_path)
     if already_active {
-      @stdio.stderr.write("Selected snapshot already active: \{toolchain_id}\n")
+      @stdio.stderr.text.write(
+        "Selected snapshot already active: \{toolchain_id}\n",
+      )
     } else {
-      @stdio.stderr.write("Switched to snapshot: \{toolchain_id}\n")
+      @stdio.stderr.text.write("Switched to snapshot: \{toolchain_id}\n")
     }
-    @stdio.stderr.write(switched_moon_home_line + "\n")
-    @stdio.stderr.write(switched_which_line + "\n")
+    @stdio.stderr.text.write(switched_moon_home_line + "\n")
+    @stdio.stderr.text.write(switched_which_line + "\n")
     return
   }
 
@@ -1165,35 +1164,37 @@ async fn is_executable_file(path : String) -> Bool {
 async fn pick_snapshot_interactively() -> String? {
   let snapshots = list_snapshots()
   if snapshots.length() == 0 {
-    @stdio.stderr.write("No installed snapshots. Run: moonbee install stable\n")
+    @stdio.stderr.text.write(
+      "No installed snapshots. Run: moonbee install stable\n",
+    )
     return None
   }
 
   let active_version = detect_active_version()
 
-  @stdio.stderr.write("Current toolchain:\n")
+  @stdio.stderr.text.write("Current toolchain:\n")
   match active_version {
     Some(v) =>
-      @stdio.stderr.write(
+      @stdio.stderr.text.write(
         "  active  : \{render_snapshot_identity(snapshots, v)}\n",
       )
-    None => @stdio.stderr.write("  active  : <none>\n")
+    None => @stdio.stderr.text.write("  active  : <none>\n")
   }
-  @stdio.stderr.write("\n")
+  @stdio.stderr.text.write("\n")
 
-  @stdio.stderr.write("Pick a snapshot to use:\n")
+  @stdio.stderr.text.write("Pick a snapshot to use:\n")
   for idx = 0; idx < snapshots.length(); idx = idx + 1 {
     let snap = snapshots[idx]
     let installed = format_installed_at_label(snap.installed_at)
-    @stdio.stderr.write(
+    @stdio.stderr.text.write(
       "  \{idx + 1}. \{snap.toolchain_id} (moon=\{snap.version_id}, channel=\{snap.source_channel}, installed=\{installed})",
     )
-    @stdio.stderr.write("\n")
+    @stdio.stderr.text.write("\n")
   }
 
   while true {
-    @stdio.stderr.write("Enter number: ")
-    let text = match @stdio.stdin.read_until("\n") {
+    @stdio.stderr.text.write("Enter number: ")
+    let text = match @stdio.stdin.text.read_until("\n") {
       Some(v) => v.trim().to_owned()
       None => return None
     }
@@ -1206,13 +1207,13 @@ async fn pick_snapshot_interactively() -> String? {
     let idx = match parsed {
       Ok(v) => v
       Err(_) => {
-        @stdio.stderr.write("Invalid number\n")
+        @stdio.stderr.text.write("Invalid number\n")
         continue
       }
     }
 
     if idx < 1 || idx > snapshots.length() {
-      @stdio.stderr.write("Out of range\n")
+      @stdio.stderr.text.write("Out of range\n")
       continue
     }
 
@@ -1227,8 +1228,8 @@ async fn ask_yes_no(question : String, default_yes~ : Bool = true) -> Bool {
   let hint = if default_yes { "[Y/n]" } else { "[y/N]" }
 
   while true {
-    @stdio.stderr.write("\{question} \{hint} ")
-    let answer = match @stdio.stdin.read_until("\n") {
+    @stdio.stderr.text.write("\{question} \{hint} ")
+    let answer = match @stdio.stdin.text.read_until("\n") {
       Some(v) => v.trim().to_lower()
       None => return default_yes
     }
@@ -1243,7 +1244,7 @@ async fn ask_yes_no(question : String, default_yes~ : Bool = true) -> Bool {
       return false
     }
 
-    @stdio.stderr.write("Please answer y or n\n")
+    @stdio.stderr.text.write("Please answer y or n\n")
   }
 
   default_yes
@@ -1339,7 +1340,7 @@ async fn migrate_user_bins_on_switch(target_version : String) -> Unit {
   let baseline = match read_snapshot_bin_baseline(source_snapshot) {
     Some(items) => items
     None => {
-      @stdio.stderr.write(
+      @stdio.stderr.text.write(
         "warning: skip user-bin migration for \{active_version}: missing baseline file\n",
       )
       return
@@ -1373,11 +1374,11 @@ async fn migrate_user_bins_on_switch(target_version : String) -> Unit {
     return
   }
 
-  @stdio.stderr.write(
+  @stdio.stderr.text.write(
     "warning: moved \{moved.length()} user-installed binaries from \{active_version} to \{shared_bin_dir()}\n",
   )
   for name in moved {
-    @stdio.stderr.write("  - \{name}\n")
+    @stdio.stderr.text.write("  - \{name}\n")
   }
 }
 
@@ -1491,25 +1492,21 @@ async fn run_capture(
   extra_env~ : Map[String, String] = {},
   cwd~ : String = "",
 ) -> (Int32, String, String) {
-  let result = if cwd == "" {
-    Ok(@process.collect_output(cmd, args, extra_env~, inherit_env=true)) catch {
-      e => Err(e)
-    }
-  } else {
-    Ok(@process.collect_output(cmd, args, extra_env~, inherit_env=true, cwd~)) catch {
-      e => Err(e)
-    }
-  }
-
-  match result {
-    Ok((exit_code, stdout_data, stderr_data)) =>
-      (exit_code, stdout_data.text(), stderr_data.text())
-    Err(err) => {
+  let process = @process.run(
+    cmd,
+    args,
+    extra_env~,
+    stdout=Collect,
+    stderr=Collect,
+    cwd?=if cwd == "" { None } else { Some(cwd[:]) },
+  ) catch {
+    err => {
       println("error: failed to run command '\{cmd}': \{Repr(err)}")
       @sys.exit(1)
-      (1, "", "")
+      return (1, "", "")
     }
   }
+  (process.exit_code, process.stdout_text(), process.stderr_text())
 }
 
 ///|
@@ -1526,45 +1523,21 @@ async fn run_passthrough(
     println("$ \{rendered}")
   }
 
-  let result = if cwd == "" {
-    Ok(
-      @process.run(
-        cmd,
-        args,
-        extra_env~,
-        inherit_env=true,
-        stdout=@stdio.stdout,
-        stderr=@stdio.stderr,
-      ),
-    ) catch {
-      e => Err(e)
-    }
-  } else {
-    Ok(
-      @process.run(
-        cmd,
-        args,
-        extra_env~,
-        inherit_env=true,
-        stdout=@stdio.stdout,
-        stderr=@stdio.stderr,
-        cwd~,
-      ),
-    ) catch {
-      e => Err(e)
-    }
-  }
-
-  match result {
-    Ok(exit_code) =>
-      if exit_code != 0 {
-        println("error: command failed: \{rendered}")
-        @sys.exit(exit_code)
-      }
-    Err(err) => {
+  let process = @process.run(
+    cmd,
+    args,
+    extra_env~,
+    cwd?=if cwd == "" { None } else { Some(cwd[:]) },
+  ) catch {
+    err => {
       println("error: failed to run command '\{cmd}': \{Repr(err)}")
       @sys.exit(1)
+      return
     }
+  }
+  if process.exit_code != 0 {
+    println("error: command failed: \{rendered}")
+    @sys.exit(process.exit_code)
   }
 }
 
@@ -1859,7 +1832,7 @@ async fn cleanup_dir(path : String) -> Unit {
     return
   }
 
-  let result = Ok(@afs.rmdir(path, recursive=true)) catch { e => Err(e) }
+  let result = Ok(@afs.remove(path, recursive=true)) catch { e => Err(e) }
   match result {
     Ok(_) => ()
     Err(_) => ()
@@ -2088,7 +2061,7 @@ async fn nuke_command(force~ : Bool = false, emit_env~ : Bool = false) -> Unit {
 ///|
 async fn nuke_log(message : String, emit_env~ : Bool = false) -> Unit {
   if emit_env {
-    @stdio.stderr.write(message + "\n")
+    @stdio.stderr.text.write(message + "\n")
   } else {
     println(message)
   }
@@ -2097,7 +2070,7 @@ async fn nuke_log(message : String, emit_env~ : Bool = false) -> Unit {
 ///|
 async fn uninstall_log(message : String, emit_env~ : Bool = false) -> Unit {
   if emit_env {
-    @stdio.stderr.write(message + "\n")
+    @stdio.stderr.text.write(message + "\n")
   } else {
     println(message)
   }
